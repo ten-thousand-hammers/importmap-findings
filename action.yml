@@ -1,0 +1,37 @@
+name: Importmap findings
+description: >-
+  Audit import-map pins and emit one JSONL finding per vulnerable pin. Pins are
+  URLs in config/importmap.rb rather than entries in a lockfile, so no
+  dependency scanner sees them. Pairs with security-findings-issues.
+
+inputs:
+  importmap-command:
+    description: How to invoke the importmap CLI.
+    required: false
+    default: bin/importmap
+  output:
+    description: JSONL file to append findings to.
+    required: false
+    default: ""
+
+outputs:
+  count:
+    description: Number of findings written.
+    value: ${{ steps.audit.outputs.count }}
+  completed:
+    description: >-
+      false when the audit could not run. An audit that did not run reports
+      nothing, which is indistinguishable from a clean result, so callers pass
+      this to security-findings-issues' close-resolved.
+    value: ${{ steps.audit.outputs.completed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Audit
+      id: audit
+      shell: bash
+      env:
+        IMPORTMAP_COMMAND: ${{ inputs.importmap-command }}
+        FINDINGS_OUTPUT: ${{ inputs.output }}
+      run: ${{ github.action_path }}/emit-findings.sh
